@@ -84,6 +84,7 @@ with sync_playwright() as p:
     tap('[data-go="#/s/cri"]'); pg.wait_for_selector('.seg'); shot('cri-map')
     tap('.row[data-go^="#/law/cri/"]'); pg.wait_for_selector('.tree'); shot('cri-tree')
     pg.locator('.tree .drill').first.click(); pg.wait_for_selector('.opt', timeout=15000)
+    pg.evaluate("LS.set('hw', false)")   # 要件筆記只在手寫筆記關閉時出現（手寫筆記另有 e2e_hw.py）
     # 找有要件筆記的題目
     for i in range(20):
         if pg.locator('.stem .el').count(): break
@@ -92,6 +93,7 @@ with sync_playwright() as p:
     shot('quiz-elem')
     pg.locator('.stem .el').first.click(); pg.wait_for_selector('.eln'); shot('quiz-elem-open')
     a = pg.evaluate("QS[QZ.list[QZ.i]].a"); pg.locator('.opt').nth(a).click(); pg.wait_for_selector('.verdict'); shot('quiz-paid-answered', True)
+    pg.evaluate("LS.set('hw', true)")
     tap('[data-act=quitQuiz]')
     pg.goto(APP + '/#/s/eth'); pg.wait_for_selector('.seg'); shot('eth-topics')
     pg.goto(APP + '/#/wrong'); pg.wait_for_selector('h1'); shot('wrong', True)

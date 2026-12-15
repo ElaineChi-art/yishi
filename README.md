@@ -12,6 +12,12 @@
 - `gas/Code.js`：序號驗證服務（Google Apps Script，只收 POST）。App 送序號＋隨機裝置代號 → GAS 向 Gumroad `/v2/licenses/verify` 驗證（退款／爭議即失效）→ 通過才回傳解密鑰匙；每組序號限 3 台裝置。機密都在 Script Properties。
 - App 拿到鑰匙後先解 `check.enc` 確認，再存成**不可匯出**的 CryptoKey（IndexedDB）；每 14 天上線複查一次。改 localStorage 沒有用，沒有鑰匙解不開題庫。
 
+## 學霸手寫筆記
+- 來源檔在 `~/Projects/yishi-content/hw/`（不進 repo，因為是付費內容）：`out/q_*.json` 題目筆記、`out/a_*.json` 條文筆記、`errata.json` 題庫勘誤、`out/notes_fix.json` 勘誤題的新詳解；規格見該資料夾 GUIDE.md。
+- 驗證：`python3 ~/Projects/yishi-content/hw/tools/validate.py`（畫線字串、條號、✓✗ 與公告答案一致、無空白）。
+- build.py 透過 `tools/export.py` 讀進來：題目筆記放在每題的 `hw` 欄（跟題目一起加密），條文筆記免費科目放在 law 檔、其他科加密成 `la_<id>.enc`。
+- 測試：`~/Projects/cv-book/.venv/bin/python tools/e2e_hw.py`（截圖到 scratchpad/notes）。
+
 ## 指令
 ```
 python3 build/build.py                       # 重建資料（題目或詳解更新後）

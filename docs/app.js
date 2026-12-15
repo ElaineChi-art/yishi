@@ -306,17 +306,18 @@ VIEWS.s = async (sid, tab) => {
 VIEWS.law = async (sid, lid) => {
   const s = SUB[sid], L = s && s.laws.find(l => l.id === lid); if (!L) return go('#/subjects');
   const j = await law(lid);
-  window.__TREE = { sid, j, nodes: [] };
+  window.__TREE = { sid, j, nodes: [], lid };
   const keysOf = n => { const ks = new Set(); (function w(x) { x.a.forEach(a => (j.hits[a] || []).forEach(k => ks.add(k))); x.c.forEach(w); })(n); return [...ks]; };
-  const T = window.__TREE;
+  const T = window.__TREE, HWA = new Set(j.hwa || []);
+  const artBtn = a => `<button class="art" data-art="${esc(a)}"><span class="nm">第 ${esc(a)} 條${HWA.has(a) ? '<span class="hwtag">✍︎筆記</span>' : ''}</span><span class="cnt">${j.hits[a].length}</span></button>`;
   function node(n, depth) {
     const id = T.nodes.push(n) - 1;
     const arts = n.a.filter(a => j.hits[a]);
-    const inner = n.c.filter(c => c.n).map(c => node(c, depth + 1)).join('') + arts.map(a => `<button class="art" data-art="${esc(a)}"><span class="nm">第 ${esc(a)} 條</span><span class="cnt">${j.hits[a].length}</span></button>`).join('');
+    const inner = n.c.filter(c => c.n).map(c => node(c, depth + 1)).join('') + arts.map(artBtn).join('');
     return `<details${depth < 1 ? ' open' : ''}><summary><span class="tw"></span><span class="nm">${esc(n.t)}</span><span class="cnt">${n.n}</span><span class="drill" data-node="${id}">練</span></summary><div class="kids">${inner}</div></details>`;
   }
-  const top = j.tree.c.length ? j.tree.c.filter(c => c.n).map(c => node(c, 1)).join('') + j.tree.a.filter(a => j.hits[a]).map(a => `<button class="art" data-art="${esc(a)}"><span class="nm">第 ${esc(a)} 條</span><span class="cnt">${j.hits[a].length}</span></button>`).join('')
-    : j.tree.a.filter(a => j.hits[a]).map(a => `<button class="art" data-art="${esc(a)}"><span class="nm">第 ${esc(a)} 條</span><span class="cnt">${j.hits[a].length}</span></button>`).join('');
+  const top = j.tree.c.length ? j.tree.c.filter(c => c.n).map(c => node(c, 1)).join('') + j.tree.a.filter(a => j.hits[a]).map(artBtn).join('')
+    : j.tree.a.filter(a => j.hits[a]).map(artBtn).join('');
   T.root = keysOf(j.tree); T.keysOf = keysOf;
   return nav(L.name, { back: s.name }) + `<div id="lawv"><h1 class="lt" style="margin-top:14px;font-size:28px">${esc(L.name)}</h1>
   <p class="sub" style="margin:-6px 4px 14px">考過 ${L.n} 題・點「練」做這一章的題目，點條號看條文與考題。</p>
@@ -333,13 +334,35 @@ AFTER.law = () => {
     if (a) {
       const no = a.dataset.art, ks = T.j.hits[no] || [], can = ks.filter(accessible);
       await ensure(can);
-      sheet(`<h2 style="margin:6px 0 8px;font-size:21px">${esc(T.j.name)} 第 ${esc(no)} 條</h2><div class="card pad" style="white-space:pre-wrap;line-height:1.8;font-size:16px">${esc(T.j.arts[no] || '')}</div>
+      const an = hwOn() ? await lawHW(T.j, T.lid) : null, A = an && an[no];
+      sheet(`<h2 style="margin:6px 0 8px;font-size:21px">${esc(T.j.name)} 第 ${esc(no)} 條</h2>${artHTML(T.j.arts[no] || '', A, (T.j.hwa || []).includes(no))}
       <div class="sec" style="margin-left:4px">考過的題目（${ks.length}）</div><div class="list">${ks.map(k => { const q = QS[k]; return `<div class="row"><span class="tx"><b>${q ? esc(q.c || q.st.slice(0, 30)) : '（完整版）' + ICON.lock}</b><small>${k.split('-')[0]} 年・第 ${k.split('-')[2]} 題</small></span></div>`; }).join('')}</div>
       <div class="stack" style="margin-top:14px"><button class="btn" id="artGo">${can.length ? `練這 ${can.length} 題` : '解鎖完整版'}</button></div>`);
       $('#artGo').onclick = () => { closeSheet(); if (can.length) startQuiz(`${T.j.name} §${no}`, ks, { from: CUR }); else paywall(); };
     }
   });
 };
+
+
+/* 條文手寫筆記：免費科目在 law 檔裡；其他科加密在 la_<id>.enc（完整版才解得開） */
+const LAWHW = {};
+async function lawHW(j, lid) {
+  if (j.hw) return j.hw;
+  if (!isPaid() || !(j.hwa || []).length) return null;
+  if (!LAWHW[lid]) LAWHW[lid] = decrypt(await fetchEnc(`la_${lid}.enc`), `la_${lid}.enc`).then(t => JSON.parse(t)).catch(e => { delete LAWHW[lid]; return null; });
+  return LAWHW[lid];
+}
+function artHTML(text, A, locked) {
+  const card = inner => `<div class="card pad arttx${A ? ' hasHw' : ''}">${inner}</div>`;
+  if (!A) return card(esc(text)) + (locked && !isPaid() && hwOn() ? `<p class="foot">✍︎ 這條有學霸手寫筆記（要件拆解、常考陷阱），<a href="#" data-act="paywall">完整版</a>可看。</p>` : '');
+  const body = glue(spans(text, A.hl)).map(x => x.m == null ? esc(x.t) : hwMark(esc(x.t), A.hl[x.m][1], 'hwh', x.t.length, x.p)).join('');
+  let n = '';
+  if (A.req) n += `<div class="mg"><b>要件</b><div>${A.req.map(r => `<div>${esc(r)}</div>`).join('')}</div></div>`;
+  if (A.eff) n += `<div class="mg"><b>效果</b><div>${esc(A.eff)}</div></div>`;
+  if (A.mn) n += `<div class="mg"><b>口訣</b><div><span class="mn">${esc(A.mn)}</span></div></div>`;
+  if (A.tp) n += `<div class="mg"><b>陷阱</b><div>${A.tp.map(([t, k]) => `<div class="tp">${esc(t)} <span class="hwq" role="button" tabindex="0" data-act="hwQ" data-k="${esc(k)}">${esc(k.split('-')[0])}年第${esc(k.split('-')[2])}題</span></div>`).join('')}</div></div>`;
+  return card(body) + (n ? `<div class="margin">${n}</div>` : '');
+}
 
 /* ─────────── 刷題 ─────────── */
 let QZ = null;
@@ -356,7 +379,32 @@ async function startQuiz(title, keys, opt = {}) {
 }
 const TRAP = /(何者(?:正確|錯誤|有誤|不正確|為非|為是)?|錯誤|不正確|有誤|不得|不能|不應|無須|毋庸|不必|不以|不受|並非|非屬|除外|例外|僅|唯一|均應|均得|一律|必須|始得|當然|無效|得撤銷|效力未定|不生效力|全部|任何)/g;
 function basic(t, on) { let h = esc(t); if (!on) return h; return h.replace(TRAP, '<span class="trap">$1</span>').replace(/(?<![自知利異])([甲乙丙丁戊己庚])(?![方說案])/g, '<span class="ppl">$1</span>'); }
+/* ─────────── 學霸手寫筆記：直接寫在題目、選項、條文上 ─────────── */
+const hwOn = () => LS.get('hw', true);
+const accepted = q => q.aa || (q.a < 0 ? [0, 1, 2, 3] : [q.a]);
+// 依畫線片段切段：marks = [[片段, 小標]]；回傳 [{t, m:index|null}]
+const PUNC = /^[，。；、：）」』？！,.;:)]+/;
+function glue(segs) { for (let i = 0; i + 1 < segs.length; i++) if (segs[i].m != null && segs[i + 1].m == null) { const m = segs[i + 1].t.match(PUNC); if (m) { segs[i].p = m[0]; segs[i + 1].t = segs[i + 1].t.slice(m[0].length); } } return segs; }
+function spans(text, marks) {
+  const hit = [];
+  (marks || []).forEach(([t], i) => { if (!t) return; let from = 0, at; while ((at = text.indexOf(t, from)) >= 0) { if (!hit.some(h => at < h.b && at + t.length > h.a)) { hit.push({ a: at, b: at + t.length, i }); break; } from = at + 1; } });
+  hit.sort((x, y) => x.a - y.a); const out = []; let p = 0;
+  hit.forEach(h => { if (h.a > p) out.push({ t: text.slice(p, h.a), m: null }); out.push({ t: text.slice(h.a, h.b), m: h.i }); p = h.b; });
+  if (p < text.length) out.push({ t: text.slice(p), m: null }); return out;
+}
+// 手寫畫線＋小標：短片段在字下方寫小標，長片段畫線後把小標接在後面
+function hwMark(inner, label, cls, len, punc = '') {
+  const pu = punc ? esc(punc) : '';
+  if (!label) return `<span class="${cls}">${inner}</span>${pu}`;
+  return len <= 12 ? `<span class="hwk"><span class="ht"><span class="${cls}">${inner}</span>${pu}</span><span class="hl">${esc(label)}</span></span>`
+    : `<span class="${cls}">${inner}</span>${pu}<span class="hl in">${esc(label)}</span>`;
+}
 function stemHTML(q, marks, elOn) {
+  QZ.el = [];
+  if (hwOn() && q.hw) {
+    const h = glue(spans(q.st, q.hw.m)).map(x => x.m == null ? basic(x.t, marks) : hwMark(basic(x.t, marks), q.hw.m[x.m][1], 'hwu', x.t.length, x.p)).join('');
+    return { h, el: false, hw: true };
+  }
   let ms = [];
   if (elOn && window.elemMarks) { const nm = SUB[q.s].name; ms = window.elemMarks(q.st, [nm]); }
   QZ.el = ms;
@@ -364,6 +412,21 @@ function stemHTML(q, marks, elOn) {
   let h = '', p = 0;
   ms.forEach((m, i) => { h += basic(q.st.slice(p, m.a), marks) + `<span class="el" data-el="${i}" data-t="${esc(m.tag)}${m.art ? ' §' + esc(m.art) : ''}">${basic(q.st.slice(m.a, m.b), marks)}</span>`; p = m.b; });
   return { h: h + basic(q.st.slice(p), marks), el: true };
+}
+const HWV = { T: '✓', A: '✓', F: '✗', X: '✗', '?': '？' };
+const lawShort = r => { const [l, n] = r.split('|'); return ({ '中華民國刑法': '刑法', '中華民國憲法': '憲法', '中華民國憲法增修條文': '增修', '涉外民事法律適用法': '涉民', '刑事訴訟法': '刑訴', '民事訴訟法': '民訴' }[l] || l) + '§' + n; };
+// 選項：show＝顯示紅筆批改（作答後或偷看）
+function optHTML(q, j, marks, show) {
+  const o = q.o[j], hw = show && hwOn() && q.hw && q.hw.o[j];
+  if (!hw) return `${basic(o, marks)}<span class="ox" hidden></span>`;
+  const good = hw.v === 'T' || hw.v === 'A', qm = hw.v === '?';
+  const body = hw.w ? spans(o, [[hw.w, '']]).map(x => x.m == null ? basic(x.t, marks) : `<span class="${good || qm ? 'hwg' : x.t.length > 10 ? 'hwu' : 'hwc'}">${basic(x.t, marks)}</span>`).join('') : basic(o, marks);
+  const refs = (hw.r || []).map(r => `<span class="hwr" role="button" tabindex="0" data-act="hwRef" data-r="${esc(r)}">${esc(lawShort(r))}</span>`).join('');
+  return `<span class="hwv ${good ? 'g' : qm ? 'q' : 'b'}" aria-label="${good ? '這句正確' : qm ? '送分' : '這句錯誤'}">${HWV[hw.v]}</span>${body}<span class="hwf">${good || qm ? '' : '→ '}${esc(hw.f)}${hw.k ? '<sup class="hwk2" title="詳解與條文未直接寫到，依通說補充">＊</sup>' : ''}${refs}</span><span class="ox" hidden></span>`;
+}
+function showOpts(q, marks) {
+  $$('.opt').forEach(x => { const j = +x.dataset.j; x.querySelector('.ot').innerHTML = optHTML(q, j, marks, true); x.classList.add('hwo'); });
+  if (!$('.hwlegend')) $('.opts').insertAdjacentHTML('afterend', `<p class="hwlegend">${q.hw.p === 'sel' ? '紅筆：✓＝本題答案、✗＝不是答案；畫線的是關鍵字' : q.hw.p === 'void' ? '本題送分，紅筆只寫各選項的觀念' : '紅筆：✓＝這句敘述正確、✗＝這句錯；圈起來的是錯的地方'}${q.hw.o.some(o => o.k) ? '；＊＝依通說補充' : ''}</p>`);
 }
 function bodyHTML(b) {
   const T = [['⚖️', '法條', 'law'], ['🔑', '重點', 'key'], ['✅', '正解', 'ok'], ['❌', '其他選項', 'no'], ['⚠️', '注意', 'key'], ['💡', '提醒', 'key'], ['📌', '重點', 'key']];
@@ -399,10 +462,10 @@ VIEWS.quiz = async () => {
   const s = SUB[q.s], r = rec(k);
   return `<div class="qtop"><button class="x" data-act="quitQuiz" aria-label="結束">${ICON.x}</button><div class="pb"><i style="width:${QZ.i / QZ.list.length * 100}%"></i></div><div class="c">${QZ.i + 1} / ${QZ.list.length}</div></div>
    <div class="qmeta"><span class="pill" style="background:${SUBJ_COLOR[q.s]}1f;color:${SUBJ_COLOR[q.s]}">${esc(s.name)}</span><span>${q.y} 年・${esc(q.sec)}・第 ${q.no} 題</span>${r ? `<span class="pill ${r.b >= 3 ? 'g' : 'o'}">${BOX_NAME[r.b]}</span>` : '<span class="pill">新題</span>'}</div>
-   <div class="card"><div class="stem${st.el ? ' hasEl' : ''}">${st.h}</div><div id="elBox"></div></div>
-   <div class="tools"><button class="chip ${marks ? 'on' : ''}" data-act="tMarks">審題標記</button>${isPaid() ? `<button class="chip ${elOn ? 'on' : ''}" data-act="tElem">要件筆記</button>` : `<button class="chip" data-act="paywall">要件筆記 ${ICON.lock}</button>`}${q.c ? '<button class="chip" data-act="hint">提示考點</button>' : ''}</div>
+   <div class="card"><div class="stem${st.el ? ' hasEl' : ''}${st.hw ? ' hasHw' : ''}">${st.h}</div><div id="elBox"></div></div>
+   <div class="tools">${q.hw ? `<button class="chip hwchip ${hwOn() ? 'on' : ''}" data-act="tHw">✍︎ 手寫筆記</button>${hwOn() ? '<button class="chip" data-act="hwPeek" id="peekBtn">偷看批改</button>' : ''}` : ''}<button class="chip ${marks ? 'on' : ''}" data-act="tMarks">審題標記</button>${st.hw ? '' : isPaid() ? `<button class="chip ${elOn ? 'on' : ''}" data-act="tElem">要件筆記</button>` : `<button class="chip" data-act="paywall">要件筆記 ${ICON.lock}</button>`}${q.c ? '<button class="chip" data-act="hint">提示考點</button>' : ''}</div>
    <div id="kpt"></div>
-   <div class="opts">${q.o.map((o, j) => `<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span>${basic(o, marks)}<span class="ox" hidden></span></span></button>`).join('')}</div>
+   <div class="opts">${q.o.map((o, j) => `<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span class="ot">${optHTML(q, j, marks, false)}</span></button>`).join('')}</div>
    <div id="exp"></div>
    <div class="dock" id="dock"><button class="btn sec2" data-act="toggleWrongBook" id="wbBtn" style="flex:0 0 auto;width:auto;padding:0 16px">加入錯題本</button><button class="btn" data-act="next">${QZ.i + 1 >= QZ.list.length ? '完成' : '下一題'}</button></div>`;
 };
@@ -420,6 +483,10 @@ Object.assign(ACT, {
   quitQuiz() { const f = QZ ? QZ.from : '#/today'; QZ = null; go(f); },
   tMarks() { LS.set('marks', !LS.get('marks', true)); rerenderQ(); },
   tElem() { LS.set('elem', !LS.get('elem', true)); rerenderQ(); },
+  tHw() { LS.set('hw', !hwOn()); rerenderQ(); },
+  async hwQ(b) { const k = b.dataset.k; closeSheet(); await startQuiz(`${k.split('-')[0]} 年第 ${k.split('-')[2]} 題`, [k], { from: CUR }); },
+  hwPeek(b) { const q = QS[QZ.list[QZ.i]]; showOpts(q, LS.get('marks', true)); b.hidden = true; },
+  hwRef(b, e) { e.stopPropagation(); const r = b.dataset.r, [l, n] = r.split('|'), q = QZ && QS[QZ.list[QZ.i]]; const t = (q && q.hw && q.hw.lt && q.hw.lt[r]) || ''; sheet(`<h2 style="margin:6px 0 8px;font-size:21px">${esc(l)} 第 ${esc(n)} 條</h2><div class="card pad" style="white-space:pre-wrap;line-height:1.8;font-size:16px">${esc(t)}</div><p class="foot">條文來源：全國法規資料庫（${esc(META.upd)}）</p>`); },
   hint(b) { const q = QS[QZ.list[QZ.i]]; const L = q.law.slice(0, 3).map(([l, n]) => `${l.replace('中華民國', '')} §${n}`).join('、'); $('#kpt').innerHTML = `<div class="kpt">考點：<b>${esc(q.c)}</b>${L ? `<br><span class="sub">相關條文：${esc(L)}</span>` : ''}</div>`; b.remove(); },
   next() { QZ.i++; QZ.ans = null; route(); scrollTo(0, 0); },
   redoWrong() { const w = QZ.wrongs.slice(); startQuiz(QZ.title + '・答錯重練', w, { from: QZ.from, keepOrder: true }); },
@@ -436,16 +503,17 @@ AFTER.quiz = () => {
     const lt = (q.law.find(([l, n]) => l === m.law && n === m.art) || [])[2];
     box.innerHTML = `<div class="eln"><b>✍︎ ${esc(m.tag)}</b>　${esc(m.note)}${lt ? `<div class="ela"><b>${esc(m.law)} 第 ${esc(m.art)} 條</b>\n${esc(lt)}</div>` : ''}<small>提示「看到這個事實要檢查哪個要件」，是否成立仍要依題目判斷。</small></div>`;
   });
-  $$('.opt').forEach(b => b.onclick = () => {
-    if (QZ.ans != null) return;
-    const j = +b.dataset.j; QZ.ans = j; const ok = j === q.a; QZ.done++; if (ok) QZ.ok++; else QZ.wrongs.push(k);
+  $$('.opt').forEach(b => b.onclick = e => {
+    if (e.target.closest('.hwr') || QZ.ans != null) return;
+    const j = +b.dataset.j; QZ.ans = j; const acc = accepted(q), ok = acc.includes(j); QZ.done++; if (ok) QZ.ok++; else QZ.wrongs.push(k);
     if (needsQuota(k)) useQuota(k);
     setRec(k, ok);
     try { navigator.vibrate && navigator.vibrate(ok ? 12 : [20, 40, 20]); } catch (e) {}
-    $$('.opt').forEach(x => { const jj = +x.dataset.j; x.classList.add(jj === q.a ? 'right' : jj === j ? 'wrong' : 'dim'); const ox = x.querySelector('.ox'); const t = (q.ox && q.ox[jj]) || (q.dg && q.dg.o && q.dg.o[jj] && q.dg.o[jj].why) || ''; if (t) { ox.textContent = t; ox.hidden = false; } });
+    $$('.opt').forEach(x => { const jj = +x.dataset.j; x.classList.add(acc.includes(jj) && q.a >= 0 ? 'right' : jj === j ? (ok ? 'right' : 'wrong') : 'dim'); const ox = x.querySelector('.ox'); const t = (q.ox && q.ox[jj]) || (q.dg && q.dg.o && q.dg.o[jj] && q.dg.o[jj].why) || ''; if (t) { ox.textContent = t; ox.hidden = false; } });
+    if (hwOn() && q.hw) { showOpts(q, LS.get('marks', true)); const pb = $('#peekBtn'); if (pb) pb.hidden = true; }
     const r = rec(k);
     const cites = q.law.slice(0, 5).map(([l, n, t]) => `<details class="cite"><summary>${esc(l.replace('中華民國', ''))} 第 ${esc(n)} 條</summary><div class="at">${esc(t)}</div></details>`).join('');
-    $('#exp').innerHTML = `<div class="verdict ${ok ? 'y' : 'n'}">${ok ? '✓ 答對了' : '✕ 答錯了，正確答案是 ' + 'ABCD'[q.a]}</div>
+    $('#exp').innerHTML = `<div class="verdict ${ok ? 'y' : 'n'}">${ok ? '✓ 答對了' : '✕ 答錯了，正確答案是 ' + acc.map(x => 'ABCD'[x]).join('、')}</div>${q.a < 0 ? '<p class="foot" style="margin-top:-4px">本題考選部公告一律給分。</p>' : q.aa ? `<p class="foot" style="margin-top:-4px">本題考選部更正答案為 ${q.aa.map(x => 'ABCD'[x]).join('或')}，都給分。</p>` : ''}
       ${q.b ? `<div class="card pad exp">${q.c ? `<h3>${esc(q.c)}</h3>` : ''}${bodyHTML(q.b)}</div>` : ''}
       ${q.dg && q.dg.n && q.dg.n.length ? `<div class="sec">當事人關係圖</div><div class="card">${dgHTML(q.dg)}</div>` : ''}
       ${cites ? `<div class="sec">法條原文</div><div class="card" style="margin-bottom:6px">${cites.replace('<details class="cite">', '<details class="cite" style="border-top:0">')}</div>` : ''}
@@ -494,6 +562,7 @@ VIEWS.me = async () => {
   <div class="list"><div class="row"><span class="ic" style="background:${paid ? 'linear-gradient(135deg,#0A5BD3,#3B2FC9)' : '#8E8E93'}">${paid ? '✓' : '免'}</span><span class="tx"><b>${paid ? '完整版' + (LIC.test ? '（測試授權）' : '') : '免費版'}</b><small>${paid ? `序號末四碼 ${esc(LIC.tail)}・使用至 ${esc((LIC.exp || C.SEASON_END).replace(/-/g, '/'))}` : `憲法全科＋其他科每天 ${C.DAILY_FREE} 題`}</small></span></div>
   ${paid ? '' : `<button class="row" data-act="paywall"><span class="tx"><b style="color:var(--acc)">解鎖完整版</b><small>NT$ ${C.PRICE} 一次付清・${esc(C.SEASON)}</small></span><span class="rt"><span class="chev"></span></span></button><button class="row" data-act="license"><span class="tx"><b style="color:var(--acc)">輸入序號</b></span><span class="rt"><span class="chev"></span></span></button>`}</div>
   <div class="sec">練習設定</div><div class="list">
+   <button class="row" data-act="setHw"><span class="tx"><b>✍︎ 學霸手寫筆記</b><small>紅筆直接畫在題目、選項、條文上：關鍵事實畫線、選項打 ✓✗ 並寫一行更正＋條號（＊＝詳解與條文沒直接寫到、依通說補充）</small></span><span class="rt">${hwOn() ? '開' : '關'}</span></button>
    <button class="row" data-act="setMarks"><span class="tx"><b>審題標記</b><small>題目裡的「錯誤、不得、僅、除外」標紅，當事人標藍</small></span><span class="rt">${LS.get('marks', true) ? '開' : '關'}</span></button>
    <button class="row" data-act="${paid ? 'setElem' : 'paywall'}"><span class="tx"><b>要件筆記 ${paid ? '' : ICON.lock}</b><small>在題目的關鍵事實下方標出要檢查的要件與條號</small></span><span class="rt">${paid ? (LS.get('elem', true) ? '開' : '關') : ''}</span></button></div>
   <div class="sec">資料</div><div class="list">
@@ -511,6 +580,7 @@ VIEWS.me = async () => {
 };
 AFTER.me = () => { const f = $('#impF'); if (f) f.onchange = async () => { try { const j = JSON.parse(await f.files[0].text()); if (j.app !== 'yishi' || typeof j.rec !== 'object') throw 0; if (!confirm(`匯入 ${Object.keys(j.rec).length} 題的紀錄？會覆蓋這台裝置目前的紀錄。`)) return; RECS = j.rec; LS.set('rec', RECS); LS.set('log', j.log || {}); toast('已匯入'); route(); } catch (e) { toast('檔案格式不正確'); } }; };
 Object.assign(ACT, {
+  setHw() { LS.set('hw', !hwOn()); route(); },
   setMarks() { LS.set('marks', !LS.get('marks', true)); route(); },
   setElem() { LS.set('elem', !LS.get('elem', true)); route(); },
   exportData() { const b = new Blob([JSON.stringify({ app: 'yishi', at: new Date().toISOString(), rec: RECS, log: LS.get('log', {}) })], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `一試通學習紀錄-${ymd()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); },

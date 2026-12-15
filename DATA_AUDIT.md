@@ -5,6 +5,8 @@
 | docs/data/law_*.json（30 個，公開） | 法條原文、編章節架構、每條被哪幾題引用（題號） | 法務部全國法規資料庫 ChLaw.json（UpdateDate 2026/12/4）；引用對應見下 | 法律、命令依著作權法第 9 條第 1 項第 1 款不得為著作權標的；引用對應是我們自己整理 |
 | docs/data/free.json（公開） | 憲法 120 題＋其他科 109 年 280 題：題目、選項、公告答案、詳解、逐選項說明、關係圖、引用法條原文 | 題目＝labs-automation/judicial/data.js（考選部 109–114 年司律一試試題）；詳解＝notes.js；關係圖＝diagrams.js；條號＝laws.js QARTS/QREF（＋從我們詳解第一行補國際私法條號）；條文＝全國法規資料庫 | 考試試題依著作權法第 9 條第 1 項第 5 款不得為著作權標的；notes.js、diagrams.js、QARTS 為我們自己撰寫 |
 | docs/data/s_*.enc（14 個，加密） | 其他 14 科全部題目，欄位同上 | 同上 | 同上 |
+| s_*.enc／free.json 內的 hw 欄、docs/data/la_*.enc（加密）、憲法 law_*.json 的 hw 欄 | 學霸手寫筆記：題幹畫線＋小標、逐選項 ✓✗＋一行更正＋條號、條文螢光筆＋要件／效果／口訣／常考陷阱 | ~/Projects/yishi-content/hw（不進 repo）：我們依自己的詳解 notes.js 與全國法規資料庫條文撰寫；tools/validate.py 驗證（畫線字串＝原文、條號存在、✓✗＝公告答案）；標 ＊ 者為詳解與條文未直接寫到、依通說補充 | 自己的著作；未使用任何老師、書本、講義文字 |
+| （勘誤）errata.json | 20 題 data.js 選項順序與原卷不同、3 題題幹／選項錯位、3 題考選部更正為複數答案 | 逐題比對 lawplayer.com 律師一試題庫頁（資料來源考選部） | 事實更正 |
 | docs/data/elem.enc（加密） | 要件筆記規則（事實字→要件＋條號，113 條） | kaoshi/docs/elem.js，我們自己撰寫的教科書通說「檢查方向」 | 自己的著作；只用法規資料庫驗證條號 |
 | docs/data/check.enc | 固定字串，用來確認鑰匙正確 | — | — |
 | docs/data/meta.json | 科目、題號清單、主題分類、考試日期 | build.py 產生；考試日期出自考選部 https://wwwc.moex.gov.tw/main/exam/wFrmExamDetail.aspx?c=116110 | 事實資訊 |

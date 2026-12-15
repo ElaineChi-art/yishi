@@ -14,6 +14,8 @@
 <meta property="og:title" content="一試通｜司律一試考古題">
 <meta property="og:description" content="1,800 題考古題＋白話詳解＋法條知識地圖＋自動排複習。憲法全科免費。">
 <meta property="og:image" content="icon512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&display=swap" media="print" onload="this.media='all'">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon180.png">
 <link rel="icon" href="icon192.png">
@@ -211,6 +213,40 @@ input.tf:focus{outline:2px solid var(--acc);border-color:transparent}
 .hint{font-size:13.5px;color:var(--lab2);text-align:center;margin-top:10px}
 .spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:rot .8s linear infinite}
 @keyframes rot{to{transform:rotate(360deg)}}
+/* ── 學霸手寫筆記：紅筆直接寫在題目、選項、條文上 ── */
+:root{--pen:#D7301F;--pen2:rgba(215,48,31,.78);--hlt:rgba(255,214,10,.42);--hand:"LXGW WenKai TC","Kaiti TC","STKaiti","BiauKai","DFKai-SB",cursive}
+@media (prefers-color-scheme:dark){:root{--pen:#FF7A66;--pen2:rgba(255,122,102,.85);--hlt:rgba(255,214,10,.28)}}
+.stem.hasHw{line-height:2.05}
+.hwk{display:inline-flex;flex-direction:column;align-items:center;vertical-align:baseline;line-height:1.5;margin:0 1px}
+.hwk>.hl{font:400 12.5px/1.05 var(--hand);color:var(--pen);white-space:nowrap;margin-top:1px;letter-spacing:.3px;transform:rotate(-1.2deg)}
+.hl.in{font:400 13px/1 var(--hand);color:var(--pen);white-space:nowrap;margin:0 3px 0 2px;padding:1px 5px;border:1.3px solid var(--pen2);border-radius:46% 54% 50% 50%/58% 48% 52% 42%;display:inline-block;transform:rotate(-1.5deg);vertical-align:1px}
+.hwu{padding-bottom:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3 Q8 0.6 15 3 T29 3 T43 3 T57 3 T71 3 T85 3 T99 3' stroke='%23D7301F' stroke-width='1.7' fill='none' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left calc(100% + 1px)/100% 6px no-repeat}
+.hwh{background:linear-gradient(100deg,transparent 0 2px,var(--hlt) 4px calc(100% - 3px),transparent calc(100% - 1px)) 0 62%/100% 58% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 1px}
+.opt.hwo{position:relative;padding-left:16px}
+.opt .ot{flex:1;min-width:0}
+.hwv{position:absolute;left:30px;top:-4px;font:700 30px/1 var(--hand);color:var(--pen);transform:rotate(-10deg);pointer-events:none;text-shadow:0 0 3px var(--card),0 0 3px var(--card)}
+.hwlegend{font:400 14px/1.5 var(--hand);color:var(--pen);margin:8px 6px 0}
+.hwv.g{color:var(--grn)}
+.hwv.q{color:var(--org);font-size:24px}
+.hwc{border:1.6px solid var(--pen2);border-radius:48% 52% 45% 55%/60% 45% 55% 40%;padding:0 3px;margin:0 -1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hwg{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 9' preserveAspectRatio='none'%3E%3Cpath d='M1 2.6 C25 1.6 55 3.6 99 2.2 M2 6.6 C30 5.6 60 7.4 98 6' stroke='%231F9D55' stroke-width='1.6' fill='none' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") left calc(100% + 3px)/100% 8px no-repeat;padding-bottom:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.hwf{display:block;font:400 16px/1.5 var(--hand);color:var(--pen);margin-top:5px;letter-spacing:.2px}
+.opt.right .hwf{color:var(--grn)}
+.hwk2{font-size:11px;color:var(--lab2);margin-left:1px}
+.hwr{display:inline-block;font:600 12px/1 -apple-system,"PingFang TC",sans-serif;color:var(--pen);border:1px solid var(--pen2);border-radius:99px;padding:3px 7px;margin-left:6px;vertical-align:1px;cursor:pointer}
+.hwchip.on{background:var(--red2);color:var(--pen)}
+.hwtag{font:400 12px/1 var(--hand);color:var(--pen);margin-left:6px}
+.arttx{white-space:pre-wrap;line-height:1.85;font-size:16px}
+.arttx.hasHw{line-height:2.15}
+.margin{margin:12px 2px 4px;padding:4px 0 4px 14px;border-left:2px solid var(--pen2);font:400 16.5px/1.55 var(--hand);color:var(--pen)}
+.margin .mg{display:flex;gap:10px;margin:6px 0}
+.margin .mg>b{flex:none;font:700 13px/1.9 -apple-system,"PingFang TC",sans-serif;color:var(--pen);border:1.3px solid var(--pen2);border-radius:6px;padding:0 5px;height:24px;line-height:21px}
+.margin .mg>div{flex:1}
+.margin .mg>b+div,.margin .mg>div{min-width:0}
+.margin .mg>b{margin-top:1px}
+.margin .tp+.tp{margin-top:6px}
+.margin .mn{display:inline-block;border:1.5px solid var(--pen2);border-radius:52% 48% 55% 45%/60% 50% 50% 40%;padding:1px 10px;transform:rotate(-1deg)}
+.hwq{font:600 12.5px/1 -apple-system,"PingFang TC",sans-serif;color:var(--acc);white-space:nowrap;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 </style>
 </head>
 <body>

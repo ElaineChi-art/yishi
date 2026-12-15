@@ -22,6 +22,9 @@ def loadjs(fn, var):
     out = subprocess.check_output(['node', '-e', f'global.window={{}};require("{J}/{fn}");process.stdout.write(JSON.stringify(window.{var}))'])
     return json.loads(out)
 
+sys.path.insert(0, os.path.expanduser('~/Projects/yishi-content/hw/tools'))
+from export import load_hw          # 勘誤（以考選部原卷/公告答案為準）＋學霸手寫筆記（我們自己撰寫，見 DATA_AUDIT.md）
+H = load_hw()
 Q = loadjs('data.js', 'QUESTIONS'); QA = loadjs('laws.js', 'QARTS'); QR = loadjs('laws.js', 'QREF')
 N = loadjs('notes.js', 'NOTES'); D = loadjs('diagrams.js', 'DIAG')
 CH = json.load(open(os.path.join(ROOT, 'build', 'ChLaw.json'), encoding='utf-8-sig'))
@@ -91,13 +94,15 @@ def tree_of(law):
 ART = {ln: {artno(a['ArticleNo']): a['ArticleContent'] for a in L['LawArticles'] if a['ArticleType'] == 'A' and artno(a['ArticleNo'])} for ln, L in LAWDB.items()}
 qs = {}
 for q in Q:
-    k = qkey(q); sid = subj_of(q); note = N.get(k) or {}
+    k = qkey(q); sid = subj_of(q); hq = H['q'][k]; note = hq['note'] or {}
     law = [[ALIAS.get(l, l), no] for l, no in QA.get(k, [])]
     if not law: law = supl(note.get('body'))
     law = [[l, no, ART[l][no]] for l, no in law if no in ART.get(l, {})]
-    qs[k] = {'k': k, 's': sid, 'y': q['year'], 'sec': q['section'], 'no': q['num'], 'st': q['stem'],
-             'o': [re.sub(r'^[-\s]+', '', x) for x in q['options']], 'a': q['ansIndex'],
+    qs[k] = {'k': k, 's': sid, 'y': q['year'], 'sec': q['section'], 'no': q['num'], 'st': hq['st'],
+             'o': hq['o'], 'a': hq['a'],
              'law': law, 'ref': QR.get(k, []), 'c': note.get('concept', ''), 'b': note.get('body', ''), 'dg': D.get(k)}
+    if hq['aa']: qs[k]['aa'] = hq['aa']
+    if hq['hw']: qs[k]['hw'] = hq['hw']
 
 # 逐選項說明（從詳解拆，只搬原文）
 sys.path.insert(0, os.path.dirname(__file__))
@@ -123,7 +128,7 @@ TOPICS = {
 }
 
 # ── 法條架構（只計本科題目）──
-subjects = []
+subjects = []; LAWHW = {}
 for sid, name, sec, lo, hi, laws in SUBJ:
     mine = [v for v in qs.values() if v['s'] == sid]
     hits = {}
@@ -140,8 +145,11 @@ for sid, name, sec, lo, hi, laws in SUBJ:
             for x in nd['c']: ks |= cnt(x)
             nd['n'] = len(ks); nd['k'] = len(nd['a']) + sum(x['k'] for x in nd['c']); return ks
         total = len(cnt(tree))
-        json.dump({'id': lid, 'name': ln, 'url': L['LawURL'], 'mod': L['LawModifiedDate'], 'tree': tree, 'arts': arts, 'hits': h},
-                  open(os.path.join(OUT, f'law_{lid}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        hwa = {no: H['art'][(ln, no)] for no in arts if (ln, no) in H['art']}
+        lj = {'id': lid, 'name': ln, 'url': L['LawURL'], 'mod': L['LawModifiedDate'], 'tree': tree, 'arts': arts, 'hits': h, 'hwa': sorted(hwa)}
+        if sid == FREE_SUBJ: lj['hw'] = hwa            # 免費科目的條文筆記公開；其他科加密在 la_<id>.enc
+        elif hwa: LAWHW[lid] = hwa
+        json.dump(lj, open(os.path.join(OUT, f'law_{lid}.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
         entry['laws'].append({'id': lid, 'name': ln, 'n': total, 'k': tree['k'], 'mod': L['LawModifiedDate']})
     if sid in TOPICS:
         tp = {}
@@ -170,6 +178,7 @@ for s in subjects:
     if s['free']: continue
     enc(f"s_{s['id']}.enc", dump({k: v for k, v in qs.items() if v['s'] == s['id']}))
 enc('elem.enc', open(ELEM, 'rb').read())
+for lid, hwa in LAWHW.items(): enc(f'la_{lid}.enc', dump(hwa))
 enc('check.enc', b'yishi-ok')
 
 ver = hashlib.sha1(b''.join(open(os.path.join(OUT, f), 'rb').read() for f in sorted(os.listdir(OUT)) if f != 'meta.json')).hexdigest()[:10]
