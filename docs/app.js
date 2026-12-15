@@ -154,6 +154,12 @@ function examDays() { const t = new Date(META.exam.date + 'T00:00:00+08:00').get
 /* ─────────── 路由與畫面框架 ─────────── */
 const VIEWS = {}, AFTER = {};
 let CUR = '';
+/* 考點（每題頂端、手寫風；點了跳到知識地圖的那一條） */
+function kpText(q) { let c = (q.c || '').replace(/[（(]官方送分[)）]/g, '').replace(/^法學英文[:：]\s*/, '').trim(); const L = (q.law || [])[0];
+  if (L && !/§/.test(c)) c += `（${L[0].replace('中華民國', '')}§${L[1]}）`; return c; }
+function kpLaw(q) { const L = (q.law || [])[0]; if (!L) return null; const s = META.subjects.find(x => x.id === q.s); const l = s && s.laws.find(x => x.name === L[0] && x.n); return l ? [q.s, l.id, L[1]] : null; }
+function kpHTML(q) { const t = kpText(q); if (!t) return ''; const g = kpLaw(q);
+  return g ? `<button class="kph" data-act="kpGo" data-kp='${esc(JSON.stringify(g))}'><span class="kpl">考點</span>${esc(t)}<span class="kpa">→ 看條文</span></button>` : `<button class="kph" data-act="kpGo" data-kp='${esc(JSON.stringify([q.s]))}'><span class="kpl">考點</span>${esc(t)}<span class="kpa">→ 本科${SUB[q.s] && SUB[q.s].topics ? '主題' : '地圖'}</span></button>`; }
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function back() { if (history.length > 1 && CUR !== '#/today') history.back(); else go('#/today'); }
 addEventListener('hashchange', route);
@@ -462,8 +468,8 @@ VIEWS.quiz = async () => {
   const s = SUB[q.s], r = rec(k);
   return `<div class="qtop"><button class="x" data-act="quitQuiz" aria-label="結束">${ICON.x}</button><div class="pb"><i style="width:${QZ.i / QZ.list.length * 100}%"></i></div><div class="c">${QZ.i + 1} / ${QZ.list.length}</div></div>
    <div class="qmeta"><span class="pill" style="background:${SUBJ_COLOR[q.s]}1f;color:${SUBJ_COLOR[q.s]}">${esc(s.name)}</span><span>${q.y} 年・${esc(q.sec)}・第 ${q.no} 題</span>${r ? `<span class="pill ${r.b >= 3 ? 'g' : 'o'}">${BOX_NAME[r.b]}</span>` : '<span class="pill">新題</span>'}</div>
-   <div class="card"><div class="stem${st.el ? ' hasEl' : ''}${st.hw ? ' hasHw' : ''}">${st.h}</div><div id="elBox"></div></div>
-   <div class="tools">${q.hw ? `<button class="chip hwchip ${hwOn() ? 'on' : ''}" data-act="tHw">✍︎ 手寫筆記</button>${hwOn() ? '<button class="chip" data-act="hwPeek" id="peekBtn">偷看批改</button>' : ''}` : ''}<button class="chip ${marks ? 'on' : ''}" data-act="tMarks">審題標記</button>${st.hw ? '' : isPaid() ? `<button class="chip ${elOn ? 'on' : ''}" data-act="tElem">要件筆記</button>` : `<button class="chip" data-act="paywall">要件筆記 ${ICON.lock}</button>`}${q.c ? '<button class="chip" data-act="hint">提示考點</button>' : ''}</div>
+   ${kpHTML(q)}<div class="card"><div class="stem${st.el ? ' hasEl' : ''}${st.hw ? ' hasHw' : ''}">${st.h}</div><div id="elBox"></div></div>
+   <div class="tools">${q.hw ? `<button class="chip hwchip ${hwOn() ? 'on' : ''}" data-act="tHw">✍︎ 手寫筆記</button>${hwOn() ? '<button class="chip" data-act="hwPeek" id="peekBtn">偷看批改</button>' : ''}` : ''}<button class="chip ${marks ? 'on' : ''}" data-act="tMarks">審題標記</button>${st.hw ? '' : isPaid() ? `<button class="chip ${elOn ? 'on' : ''}" data-act="tElem">要件筆記</button>` : `<button class="chip" data-act="paywall">要件筆記 ${ICON.lock}</button>`}</div>
    <div id="kpt"></div>
    <div class="opts">${q.o.map((o, j) => `<button class="opt" data-j="${j}"><span class="L">${'ABCD'[j]}</span><span class="ot">${optHTML(q, j, marks, false)}</span></button>`).join('')}</div>
    <div id="exp"></div>
@@ -487,6 +493,8 @@ Object.assign(ACT, {
   async hwQ(b) { const k = b.dataset.k; closeSheet(); await startQuiz(`${k.split('-')[0]} 年第 ${k.split('-')[2]} 題`, [k], { from: CUR }); },
   hwPeek(b) { const q = QS[QZ.list[QZ.i]]; showOpts(q, LS.get('marks', true)); b.hidden = true; },
   hwRef(b, e) { e.stopPropagation(); const r = b.dataset.r, [l, n] = r.split('|'), q = QZ && QS[QZ.list[QZ.i]]; const t = (q && q.hw && q.hw.lt && q.hw.lt[r]) || ''; sheet(`<h2 style="margin:6px 0 8px;font-size:21px">${esc(l)} 第 ${esc(n)} 條</h2><div class="card pad" style="white-space:pre-wrap;line-height:1.8;font-size:16px">${esc(t)}</div><p class="foot">條文來源：全國法規資料庫（${esc(META.upd)}）</p>`); },
+  async kpGo(b) { const [sid, lid, no] = JSON.parse(b.dataset.kp); if (!lid) { go(`#/s/${sid}`); return; } go(`#/law/${sid}/${lid}`);
+    for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 50)); const a = document.querySelector(`#lawv .art[data-art="${CSS.escape(no)}"]`); if (a) { let d = a.closest('details'); while (d) { d.open = true; d = d.parentElement.closest('details'); } a.scrollIntoView({ block: 'center' }); a.click(); return; } } },
   hint(b) { const q = QS[QZ.list[QZ.i]]; const L = q.law.slice(0, 3).map(([l, n]) => `${l.replace('中華民國', '')} §${n}`).join('、'); $('#kpt').innerHTML = `<div class="kpt">考點：<b>${esc(q.c)}</b>${L ? `<br><span class="sub">相關條文：${esc(L)}</span>` : ''}</div>`; b.remove(); },
   next() { QZ.i++; QZ.ans = null; route(); scrollTo(0, 0); },
   redoWrong() { const w = QZ.wrongs.slice(); startQuiz(QZ.title + '・答錯重練', w, { from: QZ.from, keepOrder: true }); },
