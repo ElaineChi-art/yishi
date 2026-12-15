@@ -1,6 +1,6 @@
 """一試通 資料建置。
 來源（全部可合法販售，見 DATA_AUDIT.md）：
-  - 考古題：~/Projects/labs-automation/judicial/data.js（考選部 109–114 年司律一試試題；著作權法第 9 條第 1 項第 5 款不得為著作權標的）
+  - 考古題：~/Projects/labs-automation/judicial/data.js（考選部 107–115 年司律一試試題；著作權法第 9 條第 1 項第 5 款不得為著作權標的）
   - 詳解／關係圖：同資料夾 notes.js、diagrams.js（我們自己撰寫）
   - 引用條號：laws.js 的 QARTS/QREF（我們自己整理的對應表）
   - 法條原文與架構：全國法規資料庫 ChLaw.json（著作權法第 9 條第 1 項第 1 款）
@@ -27,6 +27,11 @@ from export import load_hw          # 勘誤（以考選部原卷/公告答案�
 H = load_hw()
 Q = loadjs('data.js', 'QUESTIONS'); QA = loadjs('laws.js', 'QARTS'); QR = loadjs('laws.js', 'QREF')
 N = loadjs('notes.js', 'NOTES'); D = loadjs('diagrams.js', 'DIAG')
+# 新增年度（107、108、115）：考選部原卷（src/moex，由考選部 PDF 解析）＋我們自撰詳解（src/notes），見 DATA_AUDIT.md
+sys.path.insert(0, os.path.expanduser('~/Projects/yishi-content/src/tools'))
+from extra import load_extra
+_X = load_extra(); Q = Q + _X['Q']; QA = {**QA, **_X['QA']}; QR = {**QR, **_X['QR']}; N = {**N, **_X['N']}
+YEARS = sorted({q['year'] for q in Q})
 CH = json.load(open(os.path.join(ROOT, 'build', 'ChLaw.json'), encoding='utf-8-sig'))
 LAWDB = {l['LawName']: l for l in CH['Laws']}
 ALIAS = {'刑法': '中華民國刑法'}
@@ -182,7 +187,7 @@ for lid, hwa in LAWHW.items(): enc(f'la_{lid}.enc', dump(hwa))
 enc('check.enc', b'yishi-ok')
 
 ver = hashlib.sha1(b''.join(open(os.path.join(OUT, f), 'rb').read() for f in sorted(os.listdir(OUT)) if f != 'meta.json')).hexdigest()[:10]
-meta = {'ver': ver, 'kid': KID, 'upd': CH['UpdateDate'].split(' ')[0], 'nq': len(qs), 'years': [109, 114], 'freeYear': FREE_YEAR,
+meta = {'ver': ver, 'kid': KID, 'upd': CH['UpdateDate'].split(' ')[0], 'nq': len(qs), 'years': [YEARS[0], YEARS[-1]], 'yearList': YEARS, 'freeYear': FREE_YEAR,
         'exam': {'name': '116 年司法官／律師考試第一試', 'date': '2027-08-07', 'reg': '116/4/19–4/28（預定）',
                  'src': 'https://wwwc.moex.gov.tw/main/exam/wFrmExamDetail.aspx?c=116110', 'srcNote': '考選部考試資訊（115/10/15 更新）'},
         'subjects': subjects}

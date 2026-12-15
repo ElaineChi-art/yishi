@@ -200,7 +200,7 @@ function sheet(html) { const s = $('#sheet'); $('#sheetBody').innerHTML = html; 
 function closeSheet() { const s = $('#sheet'); s.classList.remove('show'); setTimeout(() => s.classList.remove('on'), 280); }
 $('#sheet .bd').onclick = closeSheet;
 const FEATURES = [
-  ['全部 15 科、1,800 題', '109–114 年司律一試全部考古題，民法、刑法、行政法、商事法…一次到位'],
+  ['全部 15 科、2,700 題', '107–115 年司律一試全部考古題，民法、刑法、行政法、商事法…一次到位'],
   ['每題白話詳解＋逐選項說明', '答案為什麼對、其他選項錯在哪，一眼看懂'],
   ['法條知識地圖', '依全國法規資料庫編章節架構，看出哪一章最常考，點進去就練'],
   ['間隔重複自動排複習', '答錯的隔天回來、答對的越隔越久，考前每題都穩'],
@@ -256,7 +256,7 @@ VIEWS.today = async () => {
   <div class="sec">今天</div>
   <div class="grid2"><div class="tile"><div class="k">作答</div><div class="v">${L.n}<small>題</small></div></div><div class="tile"><div class="k">正確率</div><div class="v">${L.n ? Math.round(L.ok / L.n * 100) : '–'}<small>${L.n ? '%' : ''}</small></div></div>
    <div class="tile"><div class="k">連續天數</div><div class="v">${streak()}<small>天</small></div></div><div class="tile" data-go="#/wrong"><div class="k">錯題本</div><div class="v">${wrongKeys().length}<small>題</small></div></div></div>
-  ${isPaid() ? '' : `<div style="margin-top:22px"><button class="upsell" data-act="paywall"><span class="ic" style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#0A5BD3,#3B2FC9);display:grid;place-items:center;color:#fff;font-weight:800;flex:none">全</span><span style="flex:1"><b>解鎖 15 科 1,800 題</b><small>詳解、知識地圖、要件筆記、自動排複習・NT$ ${C.PRICE} 一次付清</small></span><span class="chev"></span></button></div>`}`;
+  ${isPaid() ? '' : `<div style="margin-top:22px"><button class="upsell" data-act="paywall"><span class="ic" style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#0A5BD3,#3B2FC9);display:grid;place-items:center;color:#fff;font-weight:800;flex:none">全</span><span style="flex:1"><b>解鎖 15 科 2,700 題</b><small>詳解、知識地圖、要件筆記、自動排複習・NT$ ${C.PRICE} 一次付清</small></span><span class="chev"></span></button></div>`}`;
 };
 
 /* ─────────── 科目 ─────────── */
@@ -270,7 +270,7 @@ VIEWS.subjects = async () => {
       return `<button class="row" data-go="#/s/${s.id}">${ring(st.firm / s.n, SUBJ_COLOR[s.id])}<span class="tx"><b>${esc(s.name)} ${open ? '' : ICON.lock}</b><small>${s.n} 題・做過 ${st.done}・穩固 ${st.firm}</small></span><span class="rt">${tag}<span class="chev"></span></span></button>`;
     }).join('') + '</div>';
   }
-  h += `<p class="foot">圓環＝穩固題數比例（連續答對 3 次以上）。題目來源：考選部 109–114 年司法官／律師第一試試題。</p>`;
+  h += `<p class="foot">圓環＝穩固題數比例（連續答對 3 次以上）。題目來源：考選部 107–115 年司法官／律師第一試試題。</p>`;
   return h;
 };
 
@@ -297,7 +297,7 @@ VIEWS.s = async (sid, tab) => {
   } else {
     const ls = s.laws.filter(l => l.n);
     h += '<div class="list">' + ls.map(l => `<button class="row" data-go="#/law/${sid}/${l.id}"><span class="tx"><b>${esc(l.name)}</b><small>${l.k} 條・考過 ${l.n} 題・修正 ${l.mod.slice(0, 4)}/${+l.mod.slice(4, 6)}/${+l.mod.slice(6)}</small></span><span class="rt"><span class="cnt">${l.n}</span><span class="chev"></span></span></button>`).join('') + '</div>';
-    h += `<p class="foot">依全國法規資料庫的編、章、節排列，數字是 109–114 年考過的題數（只算題目直接引用的條文；考大法官解釋、學說概念的題目在「歷屆試題」）。${s.laws.some(l => !l.n) ? '未列出的法規在這六年沒有題目直接引用。' : ''}</p>`;
+    h += `<p class="foot">依全國法規資料庫的編、章、節排列，數字是 107–115 年考過的題數（只算題目直接引用的條文；考大法官解釋、學說概念的題目在「歷屆試題」）。${s.laws.some(l => !l.n) ? '未列出的法規在這幾年沒有題目直接引用。' : ''}</p>`;
   }
   return h;
 };
@@ -595,16 +595,16 @@ VIEWS.about = async () => {
   return nav('認識一試通', { back: '返回' }) + `<div class="hero"><img src="icon180.png" alt="一試通"><h1>一試通</h1><p>司律一試考古題，刷到會。<br>${cnt.toLocaleString()} 題真題・白話詳解・法條知識地圖・自動排複習</p></div>
   <div class="stack" style="margin:20px 0 6px"><button class="btn" data-act="startFree">免費開始：憲法 120 題</button>${isPaid() ? '' : '<button class="btn sec2" data-act="paywall">看完整版</button>'}</div>
   <div class="sec">為什麼用一試通</div><div class="card pad"><ul class="feat">
-   <li><span class="ck">1</span><span><b>考古題就是最好的老師</b><br><span class="sub">109–114 年司法官／律師第一試全部 ${cnt.toLocaleString()} 題，依 15 科分好。</span></span></li>
+   <li><span class="ck">1</span><span><b>考古題就是最好的老師</b><br><span class="sub">107–115 年司法官／律師第一試全部 ${cnt.toLocaleString()} 題，依 15 科分好。</span></span></li>
    <li><span class="ck">2</span><span><b>每題都看得懂</b><br><span class="sub">白話詳解告訴你答案的法條依據，逐選項說明其他選項錯在哪；有當事人的題目附關係圖。</span></span></li>
    <li><span class="ck">3</span><span><b>知道哪裡最常考</b><br><span class="sub">依全國法規資料庫的編章節排出知識地圖，每一章考過幾題一目了然，點進去就練。</span></span></li>
    <li><span class="ck">4</span><span><b>忘記之前就複習</b><br><span class="sub">答錯的隔天回來、答對的 1、3、7、16、35 天後再出現；錯題本自動整理。</span></span></li>
    <li><span class="ck">5</span><span><b>不用註冊、不收集資料</b><br><span class="sub">打開就能用，作答紀錄只存在你的手機，可離線使用。</span></span></li></ul></div>
   <div class="sec">免費版與完整版</div><div class="card"><table class="cmp"><tr><th></th><th>免費</th><th>完整版</th></tr>
-   ${row('憲法 120 題（6 年全部）', Y, Y)}${row('其他 14 科', `每天 ${C.DAILY_FREE} 題<br><small class="sub">109 年試閱題</small>`, '全部 1,680 題')}${row('白話詳解・逐選項說明・關係圖', Y, Y)}${row('法條原文', Y, Y)}${row('法條知識地圖逐章練習', '憲法', '全部科目')}${row('要件筆記', N, Y)}${row('間隔重複・錯題本・統計', Y, Y)}</table></div>
+   ${row('憲法 180 題（9 年全部）', Y, Y)}${row('其他 14 科', `每天 ${C.DAILY_FREE} 題<br><small class="sub">109 年試閱題</small>`, '全部 2,520 題')}${row('白話詳解・逐選項說明・關係圖', Y, Y)}${row('法條原文', Y, Y)}${row('法條知識地圖逐章練習', '憲法', '全部科目')}${row('要件筆記', N, Y)}${row('間隔重複・錯題本・統計', Y, Y)}</table></div>
   <div class="card pad" style="margin-top:14px;text-align:center"><div class="sub">完整版</div><div class="price">NT$ ${C.PRICE}</div><div class="sub">一次付清・${esc(C.SEASON)}（使用至 ${esc(C.SEASON_END.replace(/-/g, '/'))}）・不自動續訂<br>約等於一本考古題書的價格，用到考完</div></div>
   <div class="sec">常見問題</div><div class="card pad prose">
-   <h3 style="margin-top:0">題目和答案從哪裡來？</h3><p>題目與公告答案來自考選部公開的 109–114 年試題；法條原文來自法務部全國法規資料庫（版本 ${esc(META.upd)}）。詳解、選項說明、關係圖與要件筆記由一試通自行撰寫。</p>
+   <h3 style="margin-top:0">題目和答案從哪裡來？</h3><p>題目與公告答案來自考選部公開的 107–115 年試題（107、108、115 年由考選部試題 PDF 逐題解析、答案依標準答案及更正答案）；法條原文來自法務部全國法規資料庫（版本 ${esc(META.upd)}）。詳解、選項說明、關係圖與要件筆記由一試通自行撰寫。</p>
    <h3>可以在幾台裝置使用？</h3><p>一組序號可用 ${C.MAX_DEVICES} 台裝置。iPhone 上 Safari 和「加到主畫面」的 App 儲存空間分開，各算一台。</p>
    <h3>換手機紀錄會不見嗎？</h3><p>在「我的 › 匯出學習紀錄」備份，新手機再匯入即可。</p>
    <h3>可以退款嗎？</h3><p>建議先用免費版確認適合你。完整版屬於非以有形媒介提供之數位內容，於你輸入序號解鎖後即提供完成；如有無法使用等問題，請透過 Gumroad 收據聯絡我們處理。</p></div>
@@ -616,7 +616,7 @@ ACT.startFree = () => { LS.set('seen', 1); go('#/s/con'); };
 VIEWS.legal = async (p) => {
   const T = {
     disclaimer: ['免責聲明', `<p>一試通是司法官／律師第一試的考古題練習工具，<b>不是法律意見</b>，也不構成任何律師與當事人關係。遇到實際法律問題，請諮詢執業律師。</p>
-      <h3>試題</h3><p>題目與公告答案取自考選部公開之 109–114 年「公務人員特種考試司法官考試第一試／專門職業及技術人員高等考試律師考試第一試」試題。依著作權法第 9 條第 1 項第 5 款，依法令舉行之各類考試試題不得為著作權之標的。一試通與考選部無任何關係，亦非其授權或背書。</p>
+      <h3>試題</h3><p>題目與公告答案取自考選部公開之 107–115 年「公務人員特種考試司法官考試第一試／專門職業及技術人員高等考試律師考試第一試」試題。依著作權法第 9 條第 1 項第 5 款，依法令舉行之各類考試試題不得為著作權之標的。一試通與考選部無任何關係，亦非其授權或背書。</p>
       <h3>法條</h3><p>法條原文與編章節架構取自法務部「全國法規資料庫」開放資料（資料庫版本 ${esc(META.upd)}；各法規修正日期標示於知識地圖）。法令可能於該日後修正，作答前請以全國法規資料庫最新公告為準。部分歷屆題目係依出題當時法令命題，可能與現行法不同。</p>
       <h3>詳解與筆記</h3><p>詳解、逐選項說明、關係圖、知識地圖分類與要件筆記由一試通自行撰寫，力求正確但可能有疏漏；如與考選部公告答案或現行法不一致，以官方公告與現行法為準。發現錯誤歡迎透過 Gumroad 聯絡我們更正。</p>
       <h3>考試日期</h3><p>倒數日期依考選部公告之 116 年考試日程（${esc(META.exam.srcNote)}），實際日期以考選部最新公告為準。</p>
@@ -627,7 +627,7 @@ VIEWS.legal = async (p) => {
       <li>付款由 Gumroad 處理，我們不會接觸你的信用卡資料；Gumroad 會依其隱私權政策處理你的購買資訊（含 email）。</li>
       <li>網站由 GitHub Pages 提供，GitHub 可能依其政策記錄一般連線資訊（如 IP）。一試通本身沒有放任何廣告或分析追蹤程式。</li>
       <li>清除瀏覽器資料或在「我的」按「清除學習紀錄」會刪除本機紀錄；建議先匯出備份。</li></ul>`],
-    sources: ['資料來源與授權', `<ul><li><b>考古題與公告答案</b>：考選部 109–114 年司法官／律師第一試試題（著作權法第 9 條第 1 項第 5 款，不得為著作權之標的）。</li>
+    sources: ['資料來源與授權', `<ul><li><b>考古題與公告答案</b>：考選部 107–115 年司法官／律師第一試試題（著作權法第 9 條第 1 項第 5 款，不得為著作權之標的）。</li>
       <li><b>法條原文、編章節架構</b>：法務部全國法規資料庫開放資料，版本 ${esc(META.upd)}（法律、命令依著作權法第 9 條第 1 項第 1 款不得為著作權之標的）。</li>
       <li><b>詳解、逐選項說明、當事人關係圖、引用條號對應、知識地圖分類、要件筆記</b>：一試通自行撰寫，著作權屬一試通，請勿轉載販售。</li>
       <li><b>考試日期</b>：<a href="${esc(META.exam.src)}" target="_blank" rel="noopener">考選部考試資訊</a>（${esc(META.exam.srcNote)}）。</li></ul>

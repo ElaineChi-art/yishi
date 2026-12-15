@@ -1,5 +1,5 @@
 /* 一試通 離線快取：App 外殼先用快取、背景更新；題庫檔（帶 ?v= 版本）下載一次就永久快取；meta.json 網路優先 */
-const SHELL = 'yishi-shell-v2', DATA = 'yishi-data-v1', FONT = 'yishi-font-v1';
+const SHELL = 'yishi-shell-v3', DATA = 'yishi-data-v2', FONT = 'yishi-font-v1';
 const FILES = ['./', 'index.html', 'app.js', 'config.js', 'manifest.json', 'icon180.png', 'icon192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL && k !== DATA && k !== FONT).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
