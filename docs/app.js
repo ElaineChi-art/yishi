@@ -8,7 +8,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('yi_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('yi_' + k, JSON.stringify(v)); } catch (e) { toast('裝置儲存空間不足'); } },
+  set(k, v) { try { localStorage.setItem('yi_' + k, JSON.stringify(v)); } catch (e) { toast('儲存失敗：這台裝置的瀏覽器儲存空間不足，請清出一些空間後再試'); } },
   del(k) { localStorage.removeItem('yi_' + k); }
 };
 const ymd = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -586,7 +586,7 @@ VIEWS.me = async () => {
   ${paid ? `<div class="list" style="margin-top:22px"><button class="row" data-act="logout"><span class="tx"><b style="color:var(--red)">在這台裝置移除授權</b></span></button></div>` : ''}
   <p class="foot" style="text-align:center;margin-top:22px">一試通・題庫版本 ${esc(META.ver)}・法規資料庫 ${esc(META.upd)}</p>`;
 };
-AFTER.me = () => { const f = $('#impF'); if (f) f.onchange = async () => { try { const j = JSON.parse(await f.files[0].text()); if (j.app !== 'yishi' || typeof j.rec !== 'object') throw 0; if (!confirm(`匯入 ${Object.keys(j.rec).length} 題的紀錄？會覆蓋這台裝置目前的紀錄。`)) return; RECS = j.rec; LS.set('rec', RECS); LS.set('log', j.log || {}); toast('已匯入'); route(); } catch (e) { toast('檔案格式不正確'); } }; };
+AFTER.me = () => { const f = $('#impF'); if (f) f.onchange = async () => { try { const j = JSON.parse(await f.files[0].text()); if (j.app !== 'yishi' || typeof j.rec !== 'object') throw 0; if (!confirm(`匯入 ${Object.keys(j.rec).length} 題的紀錄？會覆蓋這台裝置目前的紀錄。`)) return; RECS = j.rec; LS.set('rec', RECS); LS.set('log', j.log || {}); toast('已匯入'); route(); } catch (e) { toast('無法匯入：請選一試通「匯出學習紀錄」存下的 JSON 檔'); } }; };
 Object.assign(ACT, {
   setHw() { LS.set('hw', !hwOn()); route(); },
   setMarks() { LS.set('marks', !LS.get('marks', true)); route(); },
