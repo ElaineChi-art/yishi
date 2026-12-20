@@ -96,7 +96,8 @@ h1.lt{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.01em;marg
 body.hasNav #view{padding-top:0}
 /* 分頁列 */
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;background:var(--tab);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:6px 4px calc(4px + var(--safe-b))}
-#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:#8E8E93;padding:2px 0}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:500;color:#636366;padding:2px 0}
+@media (prefers-color-scheme:dark){#tabs button{color:#A1A1A6}}
 #tabs button svg{width:26px;height:26px}
 #tabs button.on{color:var(--acc)}
 body.noTab #tabs{display:none}

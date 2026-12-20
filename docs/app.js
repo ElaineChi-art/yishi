@@ -601,7 +601,7 @@ VIEWS.about = async () => {
   const cnt = META.subjects.reduce((a, s) => a + s.n, 0);
   const row = (a, f, p) => `<tr><td>${a}</td><td>${f}</td><td>${p}</td></tr>`, Y = '<span class="cy">✓</span>', N = '<span class="cn">—</span>';
   return nav('認識一試通', { back: '返回' }) + `<div class="hero"><img src="icon180.png" alt="一試通"><h1>一試通</h1><p>司律一試考古題，刷到會。<br>${cnt.toLocaleString()} 題真題・白話詳解・法條知識地圖・自動排複習</p></div>
-  <div class="stack" style="margin:20px 0 6px"><button class="btn" data-act="startFree">免費開始：憲法 120 題</button>${isPaid() ? '' : '<button class="btn sec2" data-act="paywall">看完整版</button>'}</div>
+  <div class="stack" style="margin:20px 0 6px"><button class="btn" data-act="startFree">免費開始：憲法 180 題</button>${isPaid() ? '' : '<button class="btn sec2" data-act="paywall">看完整版</button>'}</div>
   <div class="sec">為什麼用一試通</div><div class="card pad"><ul class="feat">
    <li><span class="ck">1</span><span><b>考古題就是最好的老師</b><br><span class="sub">107–115 年司法官／律師第一試全部 ${cnt.toLocaleString()} 題，依 15 科分好。</span></span></li>
    <li><span class="ck">2</span><span><b>每題都看得懂</b><br><span class="sub">白話詳解告訴你答案的法條依據，逐選項說明其他選項錯在哪；有當事人的題目附關係圖。</span></span></li>
